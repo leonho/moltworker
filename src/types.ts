@@ -14,6 +14,9 @@ export interface MoltbotEnv {
   ANTHROPIC_API_KEY?: string;
   ANTHROPIC_BASE_URL?: string;
   OPENAI_API_KEY?: string;
+  // Codex OAuth configuration (for ChatGPT/Codex subscription auth)
+  CODEX_ACCESS_TOKEN?: string; // OAuth access token from Codex CLI
+  CODEX_REFRESH_TOKEN?: string; // OAuth refresh token from Codex CLI
   MOLTBOT_GATEWAY_TOKEN?: string; // Gateway token (mapped to CLAWDBOT_GATEWAY_TOKEN for container)
 
   CLAWDBOT_BIND_MODE?: string;

@@ -131,6 +131,49 @@ else
 fi
 
 # ============================================================
+# CONFIGURE CODEX OAUTH IF TOKENS PROVIDED
+# ============================================================
+# If Codex OAuth tokens are provided, set up auth profiles for OpenAI/Codex subscription auth
+if [ -n "$CODEX_ACCESS_TOKEN" ]; then
+    echo "Configuring Codex OAuth authentication..."
+    AUTH_PROFILES_DIR="$CONFIG_DIR/agents/default/agent"
+    mkdir -p "$AUTH_PROFILES_DIR"
+    AUTH_PROFILES_FILE="$AUTH_PROFILES_DIR/auth-profiles.json"
+
+    # Create auth profiles with Codex OAuth credentials
+    node << EOFAUTH
+const fs = require('fs');
+
+const authProfilesPath = '$AUTH_PROFILES_FILE';
+let profiles = {};
+
+try {
+    profiles = JSON.parse(fs.readFileSync(authProfilesPath, 'utf8'));
+} catch (e) {
+    console.log('Creating new auth profiles');
+}
+
+// Configure Codex OAuth profile
+profiles['openai-codex:default'] = {
+    provider: 'openai-codex',
+    mode: 'oauth',
+    accessToken: process.env.CODEX_ACCESS_TOKEN,
+    refreshToken: process.env.CODEX_REFRESH_TOKEN || null,
+    tokenType: 'Bearer',
+    expiresAt: null  // Will be refreshed as needed
+};
+
+// Set provider order to prefer OAuth if configured
+profiles._order = profiles._order || {};
+profiles._order['openai-codex'] = ['openai-codex:default'];
+
+fs.writeFileSync(authProfilesPath, JSON.stringify(profiles, null, 2));
+console.log('Codex OAuth auth profile configured');
+EOFAUTH
+    echo "Codex OAuth authentication configured"
+fi
+
+# ============================================================
 # UPDATE CONFIG FROM ENVIRONMENT VARIABLES
 # ============================================================
 node << EOFNODE
@@ -263,6 +306,31 @@ if (isOpenAI) {
 } else {
     // Default to Anthropic without custom base URL (uses built-in pi-ai catalog)
     config.agents.defaults.model.primary = 'anthropic/claude-opus-4-5';
+}
+
+// Configure Codex (OpenAI subscription) if OAuth tokens are provided
+if (process.env.CODEX_ACCESS_TOKEN) {
+    console.log('Configuring Codex (OpenAI subscription) provider');
+    config.models = config.models || {};
+    config.models.providers = config.models.providers || {};
+    config.models.providers['openai-codex'] = {
+        api: 'openai-responses',
+        auth: 'oauth',  // Use OAuth authentication
+        models: [
+            { id: 'codex-1', name: 'Codex', contextWindow: 200000 },
+            { id: 'gpt-5.2', name: 'GPT-5.2', contextWindow: 200000 },
+            { id: 'gpt-5', name: 'GPT-5', contextWindow: 200000 },
+        ]
+    };
+    // Add Codex models to the allowlist
+    config.agents.defaults.models = config.agents.defaults.models || {};
+    config.agents.defaults.models['openai-codex/codex-1'] = { alias: 'Codex' };
+    config.agents.defaults.models['openai-codex/gpt-5.2'] = { alias: 'GPT-5.2 (Codex)' };
+    config.agents.defaults.models['openai-codex/gpt-5'] = { alias: 'GPT-5 (Codex)' };
+    // If no other primary model is set, use Codex
+    if (!config.agents.defaults.model.primary || config.agents.defaults.model.primary === 'anthropic/claude-opus-4-5') {
+        config.agents.defaults.model.primary = 'openai-codex/codex-1';
+    }
 }
 
 // Write updated config

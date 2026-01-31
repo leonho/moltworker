@@ -3,6 +3,15 @@
 
 ANTHROPIC_API_KEY=sk-ant-...
 
+# OpenAI API key (alternative to Anthropic)
+# OPENAI_API_KEY=sk-...
+
+# Codex OAuth configuration (for ChatGPT/Codex subscription auth)
+# Use this instead of OPENAI_API_KEY to use your ChatGPT/Codex subscription
+# Get tokens by running `codex auth login` locally and copying from ~/.codex/credentials.json
+# CODEX_ACCESS_TOKEN=eyJ...
+# CODEX_REFRESH_TOKEN=eyJ...
+
 # Local development mode - skips Cloudflare Access auth and bypasses device pairing
 # DEV_MODE=true
 
