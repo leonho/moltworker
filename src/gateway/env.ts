@@ -31,6 +31,10 @@ export function buildEnvVars(env: MoltbotEnv): Record<string, string> {
     envVars.OPENAI_API_KEY = env.OPENAI_API_KEY;
   }
 
+  // Pass Codex OAuth tokens for subscription-based auth
+  if (env.CODEX_ACCESS_TOKEN) envVars.CODEX_ACCESS_TOKEN = env.CODEX_ACCESS_TOKEN;
+  if (env.CODEX_REFRESH_TOKEN) envVars.CODEX_REFRESH_TOKEN = env.CODEX_REFRESH_TOKEN;
+
   // Pass base URL (used by start-moltbot.sh to determine provider)
   if (normalizedBaseUrl) {
     envVars.AI_GATEWAY_BASE_URL = normalizedBaseUrl;
